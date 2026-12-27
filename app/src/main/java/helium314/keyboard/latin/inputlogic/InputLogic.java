@@ -664,6 +664,7 @@ public final class InputLogic {
         final CharSequence textToCommit = event.getTextToCommit();
         if (!TextUtils.isEmpty(textToCommit)) {
             mConnection.commitText(textToCommit, 1);
+        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(textToCommit));
             inputTransaction.setDidAffectContents();
         }
         if (mWordComposer.isComposingWord()) {
@@ -1495,6 +1496,7 @@ public final class InputLogic {
         mConnection.deleteTextBeforeCursor(1);
         final String text = event.getTextToCommit() + " ";
         mConnection.commitText(text, 1);
+        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(text));
         inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
         return true;
     }
@@ -1591,6 +1593,7 @@ public final class InputLogic {
             final String textToInsert = inputTransaction.getSettingsValues().mSpacingAndPunctuations
                     .mSentenceSeparatorAndSpace;
             mConnection.commitText(textToInsert, 1);
+        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(textToInsert));
             inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
             inputTransaction.setRequiresUpdateSuggestions();
             return true;
@@ -1951,6 +1954,7 @@ public final class InputLogic {
 
         if (inputTransaction.getSettingsValues().mSpacingAndPunctuations.mCurrentLanguageHasSpaces) {
             mConnection.commitText(textToCommit, 1);
+        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(textToCommit));
             if (usePhantomSpace) {
                 mJustRevertedACommit = true;
                 mSpaceState = SpaceState.PHANTOM;
@@ -2425,6 +2429,7 @@ public final class InputLogic {
             mConnection.replaceTextAtCursor(chosenWordInfo.getWordToReplace(), chosenWordWithSuggestions, 1);
         } else
             mConnection.commitText(chosenWordWithSuggestions, 1);
+        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(chosenWordWithSuggestions));
 
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;

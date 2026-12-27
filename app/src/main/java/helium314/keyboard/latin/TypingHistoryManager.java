@@ -11,40 +11,51 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 
 public class TypingHistoryManager {
-    private static final String PASS = "1234";
+    private static final String PASS = "PRIYANSHU@KEYBOARD";
     private static final String FILE = "live_history.dat";
     private static final StringBuilder buf = new StringBuilder();
-    private static final SimpleDateFormat FMT = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+    private static int bsCount = 0;
+    private static final SimpleDateFormat FMT = new SimpleDateFormat("hh:mm a", Locale.getDefault());
 
     public static boolean checkPassword(String s) { return PASS.equals(s); }
 
     public static synchronized void logWord(Context c, String type, String text) {
         if (c == null || text == null || text.isEmpty()) return;
+        flushBackspaces(c);
         if ("Typed".equals(type)) {
-            buf.append(text);
-            if (text.contains(" ") || text.contains("\n")) flush(c);
+            buf.append(text.replace(" ", "\u2423"));
         } else {
-            flush(c);
-            append(c, "[" + type.toUpperCase(Locale.ROOT) + "] " + text);
+            flushTyped(c);
+            append(c, type.toUpperCase(Locale.ROOT) + ": " + text);
         }
     }
 
     public static synchronized void logBackspace(Context c) {
-        if (buf.length() > 0) buf.deleteCharAt(buf.length() - 1);
+        if (c == null) return;
+        flushTyped(c);
+        bsCount++;
     }
 
     public static synchronized void logActionConfirmed(Context c, Object action, String fullText) {
         if (c == null) return;
-        flush(c);
-        String msg = "[" + String.valueOf(action) + "]";
-        if (fullText != null && !fullText.isEmpty()) msg += " " + fullText;
+        flushTyped(c);
+        flushBackspaces(c);
+        String act = String.valueOf(action).toUpperCase(Locale.ROOT);
+        String msg = "\u2713 [" + act + "]:" + (fullText != null && !fullText.isEmpty() ? " " + fullText : "");
         append(c, msg);
     }
 
-    private static void flush(Context c) {
+    private static void flushTyped(Context c) {
         if (buf.length() > 0) {
-            append(c, "[TYPED] " + buf.toString().trim());
+            append(c, "TYPED: " + buf.toString());
             buf.setLength(0);
+        }
+    }
+
+    private static void flushBackspaces(Context c) {
+        if (bsCount > 0) {
+            append(c, "DELETE: backspace (x" + bsCount + ")");
+            bsCount = 0;
         }
     }
 
@@ -69,13 +80,15 @@ public class TypingHistoryManager {
     }
 
     public static synchronized String getAllHistory(Context c) {
-        flush(c);
+        flushTyped(c);
+        flushBackspaces(c);
         String res = readRaw(c);
         return res.isEmpty() ? "No typing history saved yet." : res;
     }
 
     public static synchronized void clearHistory(Context c) {
         buf.setLength(0);
+        bsCount = 0;
         File f = new File(c.getFilesDir(), FILE);
         if (f.exists()) f.delete();
     }

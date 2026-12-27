@@ -27,7 +27,7 @@ fun TypingHistoryPreferences() {
                         val tv = TextView(context).apply {
                             text = TypingHistoryManager.getAllHistory(context)
                             setPadding(40, 30, 40, 30)
-                            setTextIsSelectable(true)
+                            setTextIsSelectable(true); setTextColor(android.graphics.Color.BLACK)
                         }
                         val sv = ScrollView(context).apply { addView(tv) }
                         AlertDialog.Builder(context)
