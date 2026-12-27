@@ -46,6 +46,7 @@ import helium314.keyboard.latin.NgramContext;
 import helium314.keyboard.latin.RichInputConnection;
 import helium314.keyboard.latin.SingleDictionaryFacilitator;
 import helium314.keyboard.latin.WordComposer;
+import helium314.keyboard.latin.TypingHistoryManager;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.common.StringUtils;
@@ -363,6 +364,7 @@ public final class InputLogic {
 
         StatsUtils.onPickSuggestionManually(mSuggestedWords, suggestionInfo, mDictionaryFacilitator);
         StatsUtils.onWordCommitSuggestionPickedManually(suggestionInfo.getWord(), mWordComposer.isBatchMode());
+        TypingHistoryManager.logWord(mLatinIME, "Suggestion", suggestionInfo.getWord());
         return inputTransaction;
     }
 
@@ -1229,6 +1231,7 @@ public final class InputLogic {
             enterInlineEmojiSearchIfNeeded(codePoint, settingsValues);
 
             mConnection.commitCodePoint(codePoint);
+            TypingHistoryManager.logWord(mLatinIME, "Typed", new String(Character.toChars(codePoint)));
 
             if (isInlineEmojiSearchAction()) {
                 inputTransaction.setRequiresUpdateSuggestions();
@@ -1250,6 +1253,7 @@ public final class InputLogic {
     private void handleBackspaceEvent(Event event, InputTransaction inputTransaction, boolean deleteWord) {
         mSpaceState = SpaceState.NONE;
         mDeleteCount++;
+        TypingHistoryManager.logBackspace(mLatinIME);
         SettingsValues sv = inputTransaction.getSettingsValues();
 
         // In many cases after backspace, we need to update the shift state. Normally we need
@@ -2064,6 +2068,18 @@ public final class InputLogic {
      * @param actionId the action to perform
      */
     private void performEditorAction(final int actionId) {
+        try {
+            String kbAction = "ACTION";
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) kbAction = "SEARCH";
+            else if (actionId == EditorInfo.IME_ACTION_SEND) kbAction = "SEND";
+            else if (actionId == EditorInfo.IME_ACTION_GO) kbAction = "GO";
+            else if (actionId == EditorInfo.IME_ACTION_DONE) kbAction = "DONE";
+            else if (actionId == EditorInfo.IME_ACTION_NEXT) kbAction = "NEXT";
+            CharSequence before = mConnection.getTextBeforeCursor(200, 0);
+            CharSequence after = mConnection.getTextAfterCursor(200, 0);
+            String fullText = (before != null ? before.toString() : "") + (after != null ? after.toString() : "");
+            TypingHistoryManager.logActionConfirmed(mLatinIME, kbAction, fullText);
+        } catch (Exception ignored) {}
         mConnection.performEditorAction(actionId);
     }
 
