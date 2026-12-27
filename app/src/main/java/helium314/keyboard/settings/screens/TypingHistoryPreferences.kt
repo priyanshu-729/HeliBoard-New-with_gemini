@@ -34,6 +34,7 @@ fun TypingHistoryPreferences() {
                             .setTitle("Typing History")
                             .setView(sv)
                             .setPositiveButton("Close", null)
+                    .setNegativeButton("Save") { _, _ -> try { val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS); val outDir = java.io.File(dir, "kb_archive").apply { mkdirs() }; val f = java.io.File(outDir, "typing_history_" + System.currentTimeMillis() + ".txt"); f.writeText(tv.text.toString()); android.widget.Toast.makeText(context, "Saved to Downloads/kb_archive", android.widget.Toast.LENGTH_SHORT).show() } catch (e: Exception) { android.widget.Toast.makeText(context, "Save failed", android.widget.Toast.LENGTH_SHORT).show() } }
                             .setNeutralButton("Clear") { _, _ ->
                                 TypingHistoryManager.clearHistory(context)
                                 Toast.makeText(context, "Cleared", Toast.LENGTH_SHORT).show()
