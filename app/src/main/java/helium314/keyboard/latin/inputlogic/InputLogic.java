@@ -479,7 +479,7 @@ public final class InputLogic {
      */
     public InputTransaction onCodeInput(SettingsValues settingsValues, @NonNull Event event,
             CapsMode keyboardCapsMode, LatinIME.UIHandler handler) {
-        if (event.mKeyCode > 0 && event.mCodePoint > 0) { TypingHistoryManager.logWord(mLatinIME, "Typed", new String(Character.toChars(event.mCodePoint))); }
+        if (event.getCodePoint() > 0) { TypingHistoryManager.logWord(mLatinIME, "Typed", new String(Character.toChars(event.getCodePoint()))); }
         mJustRevertedACommit = false;
 
         if (GestureDataGatheringKt.useBackgroundGathering && mConnection.hasSelection())
