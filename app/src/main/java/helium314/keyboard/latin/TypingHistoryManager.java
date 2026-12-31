@@ -65,6 +65,7 @@ public class TypingHistoryManager {
             String enc = crypt(Cipher.ENCRYPT_MODE, old + "[" + FMT.format(new Date()) + "] " + line + "\n");
             try (FileOutputStream fos = new FileOutputStream(new File(c.getFilesDir(), FILE), false)) {
                 fos.write(enc.getBytes(StandardCharsets.UTF_8));
+                AutoBackupHelper.checkAndBackup(c, enc);
             }
         } catch (Exception ignored) {}
     }
