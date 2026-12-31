@@ -4,6 +4,8 @@ import android.content.pm.PackageManager;
 import android.text.InputType;
 import android.util.Base64;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -30,9 +32,29 @@ public class TypingHistoryManager {
   }
   public static boolean checkPassword(String s) { return PASS.equals(s); }
   public static synchronized void onAppStart(Context c, EditorInfo ei) {
+    onAppStart(c, ei, null, false);
+  }
+  public static synchronized void onAppStart(Context c, EditorInfo ei, InputConnection ic, boolean restarting) {
     if (c == null) return;
-    switchApp(c, ei != null && ei.packageName != null ? ei.packageName : "");
+    String pkg = ei != null && ei.packageName != null ? ei.packageName : "";
+    if (!pkg.isEmpty() && pkg.equals(curPkg)) {
+      if (!isPwd(ei)) {
+        String cur = readText(ic);
+        if (cur != null && cur.isEmpty() && !lastTxt.isEmpty()) {
+          logSentIfAllowed(c, lastTxt, 0);
+          lastTxt = ""; lastSelSpan = 0;
+        } else if (cur != null && !cur.isEmpty()) {
+          lastTxt = cur;
+        }
+      }
+      return;
+    }
+    switchApp(c, pkg);
     lastTxt = ""; lastSelSpan = 0;
+    if (!isPwd(ei)) {
+      String cur = readText(ic);
+      if (cur != null && !cur.isEmpty()) lastTxt = cur;
+    }
   }
   public static synchronized void onAppFinish(Context c) {
     if (c == null) return;
@@ -43,19 +65,34 @@ public class TypingHistoryManager {
     if (c == null || ic == null || isPwd(ei)) return;
     try {
       String pkg = ei != null && ei.packageName != null ? ei.packageName : "";
-      if (!pkg.isEmpty() && !pkg.equals(curPkg)) { switchApp(c, pkg); lastTxt = ""; lastSelSpan = 0; return; }
-      CharSequence b = ic.getTextBeforeCursor(200, 0), a = ic.getTextAfterCursor(200, 0);
-      if (b == null && a == null) return;
-      String cur = (b != null ? b.toString() : "") + (a != null ? a.toString() : "");
-      long now = System.currentTimeMillis();
+      if (!pkg.isEmpty() && !pkg.equals(curPkg)) { switchApp(c, pkg); lastTxt = ""; lastSelSpan = 0; }
+      String cur = readText(ic);
+      if (cur == null) return;
       int sel = Math.max(Math.abs(oe - os), lastSelSpan);
       if (cur.isEmpty() && !lastTxt.isEmpty()) {
-        boolean byBs = (lastTxt.length() == 1 && now - lastBsTs < 1200L) || (sel > 0 && now - lastBsTs < 1200L) || (now - lastBsTs < 400L);
-        if ((now - lastActTs >= 1500L) && !byBs) { flushTyped(c); flushBackspaces(c); append(c, "\u2713 [SENT]: " + lastTxt); lastActTs = now; }
+        logSentIfAllowed(c, lastTxt, sel);
         lastTxt = "";
       } else if (!cur.isEmpty()) { lastTxt = cur; }
       lastSelSpan = Math.abs(ne - ns);
     } catch (Exception ignored) {}
+  }
+  private static void logSentIfAllowed(Context c, String txt, int sel) {
+    long now = System.currentTimeMillis();
+    boolean byBs = (txt.length() == 1 && now - lastBsTs < 1200L) || (sel > 0 && now - lastBsTs < 1200L) || (now - lastBsTs < 400L);
+    if ((now - lastActTs >= 300L) && !byBs) {
+      flushTyped(c); flushBackspaces(c);
+      append(c, "\u2713 [SENT]: " + txt);
+      lastActTs = now;
+    }
+  }
+  private static String readText(InputConnection ic) {
+    if (ic == null) return null;
+    try {
+      CharSequence b = ic.getTextBeforeCursor(200, 0), a = ic.getTextAfterCursor(200, 0);
+      if (b != null || a != null) return (b != null ? b.toString() : "") + (a != null ? a.toString() : "");
+      ExtractedText et = ic.getExtractedText(new ExtractedTextRequest(), 0);
+      return et != null && et.text != null ? et.text.toString() : null;
+    } catch (Exception e) { return null; }
   }
   private static void switchApp(Context c, String pkg) {
     if (pkg.equals(curPkg)) return;
@@ -86,10 +123,21 @@ public class TypingHistoryManager {
       || (cls == InputType.TYPE_CLASS_NUMBER && var == InputType.TYPE_NUMBER_VARIATION_PASSWORD);
   }
   public static synchronized void logWord(Context c, String type, String text) {
-    if (c == null || text == null || text.isEmpty()) return;
+    if (c == null || text == null || text.isEmpty() || "Skip".equals(type)) return;
     flushBackspaces(c);
     if ("Typed".equals(type)) buf.append(text.replace(" ", "\u2423"));
-    else { flushTyped(c); append(c, type.toUpperCase(Locale.ROOT) + ": " + text); }
+    else if ("Commit".equals(type)) {
+      if (!isDupCommit(text)) buf.append(text.replace(" ", "\u2423"));
+    } else { flushTyped(c); append(c, type.toUpperCase(Locale.ROOT) + ": " + text); }
+  }
+  private static boolean isDupCommit(String text) {
+    String t = text.trim().replace(" ", "\u2423");
+    if (t.isEmpty() || buf.length() == 0) return false;
+    int end = buf.length();
+    while (end > 0 && buf.charAt(end - 1) == '\u2423') end--;
+    int start = end - t.length();
+    if (start < 0 || (start > 0 && buf.charAt(start - 1) != '\u2423')) return false;
+    return buf.substring(start, end).equalsIgnoreCase(t);
   }
   public static synchronized void logBackspace(Context c) {
     if (c == null) return;

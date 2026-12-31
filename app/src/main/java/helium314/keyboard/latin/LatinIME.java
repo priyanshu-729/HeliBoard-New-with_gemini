@@ -701,7 +701,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInputView(final EditorInfo editorInfo, final boolean restarting) {
-        TypingHistoryManager.onAppStart(this, editorInfo);
+        TypingHistoryManager.onAppStart(this, editorInfo, getCurrentInputConnection(), restarting);
         mHandler.onStartInputView(editorInfo, restarting);
         mStatsUtilsManager.onStartInputView();
     }

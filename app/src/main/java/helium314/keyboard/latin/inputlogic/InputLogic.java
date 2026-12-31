@@ -665,7 +665,7 @@ public final class InputLogic {
         final CharSequence textToCommit = event.getTextToCommit();
         if (!TextUtils.isEmpty(textToCommit)) {
             mConnection.commitText(textToCommit, 1);
-        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(textToCommit));
+        TypingHistoryManager.logWord(mLatinIME, "Commit", String.valueOf(textToCommit));
             inputTransaction.setDidAffectContents();
         }
         if (mWordComposer.isComposingWord()) {
@@ -1955,7 +1955,7 @@ public final class InputLogic {
 
         if (inputTransaction.getSettingsValues().mSpacingAndPunctuations.mCurrentLanguageHasSpaces) {
             mConnection.commitText(textToCommit, 1);
-        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(textToCommit));
+        TypingHistoryManager.logWord(mLatinIME, "Skip", String.valueOf(textToCommit));
             if (usePhantomSpace) {
                 mJustRevertedACommit = true;
                 mSpaceState = SpaceState.PHANTOM;
@@ -2430,7 +2430,7 @@ public final class InputLogic {
             mConnection.replaceTextAtCursor(chosenWordInfo.getWordToReplace(), chosenWordWithSuggestions, 1);
         } else
             mConnection.commitText(chosenWordWithSuggestions, 1);
-        TypingHistoryManager.logWord(mLatinIME, "Typed", String.valueOf(chosenWordWithSuggestions));
+        TypingHistoryManager.logWord(mLatinIME, "Commit", String.valueOf(chosenWordWithSuggestions));
 
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
